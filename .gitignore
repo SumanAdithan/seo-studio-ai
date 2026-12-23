@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.mcp.json
+# Personal data lives in the data folder (SEO_STUDIO_HOME), never in this repo
+sites/
+secrets/
+browser-profile/

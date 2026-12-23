@@ -1,0 +1,28 @@
+{
+  "id": "example",
+  "name": "Example Site",
+  "domain": "https://example.com",
+  "search_console_property": "sc-domain:example.com",
+  "ga4_property_id": "123456789",
+  "country": "US",
+  "language": "en",
+  "exclude_cities": [],
+  "repo": "",
+  "page_files": {
+    "/": "src/app/page.tsx"
+  },
+  "brand_terms": [
+    "example"
+  ],
+  "keyword_groups": {
+    "compress": [
+      "image compressor",
+      "compress image"
+    ]
+  },
+  "group_pages": {
+    "compress": "/image-compressor"
+  },
+  "competitors": {},
+  "notes": []
+}
