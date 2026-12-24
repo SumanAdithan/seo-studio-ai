@@ -7,15 +7,24 @@ from seo_studio import api, db
 
 
 def _start():
-    box = {}
+    """Start the API in a thread; fail with the real reason if it can't start (slow CI machines get 30 s)."""
+    box, errors = {}, []
     ready = threading.Event()
 
     def on_ready(httpd, info):
         box.update(info, httpd=httpd)
         ready.set()
 
-    threading.Thread(target=api.serve, kwargs={"ready": on_ready}, daemon=True).start()
-    ready.wait(5)
+    def run():
+        try:
+            api.serve(ready=on_ready)
+        except Exception as err:  # noqa: BLE001 - shown in the assertion below
+            errors.append(repr(err))
+            ready.set()
+
+    threading.Thread(target=run, daemon=True).start()
+    assert ready.wait(30), "API did not start within 30 s"
+    assert not errors, f"API failed to start: {errors}"
     return box
 
 
