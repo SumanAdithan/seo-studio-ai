@@ -1,11 +1,13 @@
 """MCP server. A thin layer over the seo_studio modules; it holds no logic of its own."""
+import functools
+import inspect
 from datetime import date
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
 from seo_studio import audit as au
-from seo_studio import bing, providers
+from seo_studio import bing, db, providers
 from seo_studio import groundwork as gw
 from seo_studio import indexing, memory, opportunities, report, research, serp, speed
 from seo_studio import site as s
@@ -52,6 +54,26 @@ def g() -> Google:
     if _google is None:
         _google = Google()
     return _google
+
+
+def recorded(kind: str):
+    """Save each tool run (its inputs and result) in the database, so the desktop app can show the history.
+    Recording never breaks a tool: if saving fails, the result is still returned."""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def inner(*args, **kwargs):
+            result = fn(*args, **kwargs)
+            try:
+                bound = inspect.signature(fn).bind(*args, **kwargs)
+                bound.apply_defaults()
+                params = dict(bound.arguments)
+                file_path = (result.get("report_file") or result.get("plan_file") or "") if isinstance(result, dict) else ""
+                db.save_run(params.get("site"), kind, params, result if isinstance(result, dict) else {"items": result}, file_path)
+            except Exception:  # noqa: BLE001
+                pass
+            return result
+        return inner
+    return wrap
 
 
 def _guard(fn):
@@ -112,24 +134,28 @@ def check_setup() -> dict[str, Any]:
 
 
 @mcp.tool()
+@recorded("monthly")
 def monthly_report(site: str, days: int = 28, end: str | None = None) -> dict[str, Any]:
     """Compare the last `days` (default 4 weeks, ending 3 days ago) with the same length before: Search Console + GA4. Saves a Markdown report."""
     return _guard(lambda: report.build(g(), s.load(site), days, date.fromisoformat(end) if end else None))
 
 
 @mcp.tool()
+@recorded("opportunities")
 def find_opportunities(site: str, days: int = 28, min_impressions: int = 15) -> dict[str, Any]:
     """Easiest wins: searches on page 2, low click rates, new searches, pages that dropped."""
     return _guard(lambda: opportunities.find(g(), s.load(site), days, min_impressions=min_impressions))
 
 
 @mcp.tool()
+@recorded("indexing")
 def check_indexing(site: str, urls: list[str] | None = None) -> dict[str, Any]:
     """Is each page in Google? Default: every URL in the site's sitemap (up to 100)."""
     return _guard(lambda: indexing.check(g(), s.load(site), urls))
 
 
 @mcp.tool()
+@recorded("audit")
 def audit_page(source: str, keyword: str = "", variants: list[str] | None = None) -> dict[str, Any]:
     """What a page shows search engines: title, headings, words, keyword placement, FAQ, structured data. `source` is a URL or a saved .html file."""
     try:
@@ -139,6 +165,7 @@ def audit_page(source: str, keyword: str = "", variants: list[str] | None = None
 
 
 @mcp.tool()
+@recorded("speed")
 def page_speed(site: str | None = None, paths: list[str] | None = None, strategy: str = "mobile") -> list[dict[str, Any]]:
     """Speed and Core Web Vitals (LCP, INP, CLS) from Google PageSpeed Insights, real-user data when Google has it.
     paths: full URLs (no site needed) or paths on the site; default: the site's main pages (up to 6). ~20–40 s per page."""
@@ -164,6 +191,7 @@ def serp_lookup(site: str, keywords: list[str], refresh: bool = False) -> dict[s
 
 
 @mcp.tool()
+@recorded("groundwork")
 def groundwork(site: str, group: str, keywords: list[str] | None = None, page: str | None = None) -> dict[str, Any]:
     """Full groundwork for a keyword group from the profile (e.g. 'pan'): Google results, top competitor pages vs ours,
     gaps, People-also-ask questions. Saves a Markdown plan in the site's groundwork folder."""
@@ -182,6 +210,7 @@ def groundwork(site: str, group: str, keywords: list[str] | None = None, page: s
 
 
 @mcp.tool()
+@recorded("research")
 def market_research(site: str, candidates: dict[str, list[str]]) -> dict[str, Any]:
     """Rank candidate tools: Bing searches per month (site's country), Google Trends interest, Google page-1 competition, and
     searches where Google already shows us. candidates: {"QR code generator": ["qr code generator", "upi qr code"], ...}"""
@@ -205,6 +234,7 @@ def log_change(site: str, page: str, what: str, keyword: str = "", day: str | No
 
 
 @mcp.tool()
+@recorded("results")
 def results_of_change(site: str) -> list[dict[str, Any]] | dict[str, Any]:
     """For every logged change: that page's clicks, impressions, click rate and position per day, before vs after."""
     return _guard(lambda: memory.results(g(), s.load(site)))

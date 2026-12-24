@@ -1,0 +1,46 @@
+import threading
+import time
+
+import requests
+
+from seo_studio import api, db
+
+
+def _start():
+    box = {}
+    ready = threading.Event()
+
+    def on_ready(httpd, info):
+        box.update(info, httpd=httpd)
+        ready.set()
+
+    threading.Thread(target=api.serve, kwargs={"ready": on_ready}, daemon=True).start()
+    ready.wait(5)
+    return box
+
+
+def test_token_is_required_and_data_is_served(site_dir, tmp_path):
+    box = _start()
+    base, h = f"http://127.0.0.1:{box['port']}/api", {"X-SEO-Studio-Token": box["token"]}
+    try:
+        assert requests.get(base + "/health", timeout=5).status_code == 401
+        assert requests.get(base + "/health", headers={"X-SEO-Studio-Token": "wrong"}, timeout=5).status_code == 401
+        assert requests.get(base + "/health", headers=h, timeout=5).json()["ok"] is True
+        assert requests.get(base + "/sites", headers=h, timeout=5).json()[0]["id"] == "demo"
+        db.save_daily("demo", [{"date": "2026-12-01", "clicks": 3, "impressions": 40, "ctr": 0.075, "position": 8.1}])
+        assert requests.get(base + "/sites/demo/daily", headers=h, timeout=5).json()[0]["clicks"] == 3
+
+        page = tmp_path / "p.html"
+        page.write_text("<html><head><title>Crop Image Online</title></head><body><main><h1>Crop image</h1></main></body></html>", encoding="utf-8")
+        job = requests.post(base + "/sites/-/run/audit_page", json={"source": str(page), "keyword": "crop image"},
+                            headers=h, timeout=5).json()["job"]
+        for _ in range(50):
+            state = requests.get(f"{base}/jobs/{job}", headers=h, timeout=5).json()
+            if state["status"] != "running":
+                break
+            time.sleep(0.1)
+        assert state["status"] == "done" and state["result"]["h1"] == ["Crop image"]
+        latest = requests.get(base + "/sites/demo/runs?kind=audit", headers=h, timeout=5).json()
+        assert latest == [] or latest[0]["kind"] == "audit"
+    finally:
+        box["httpd"].shutdown()

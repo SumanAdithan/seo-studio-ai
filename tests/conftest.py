@@ -63,7 +63,8 @@ def site_dir(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def no_real_keys(tmp_path, monkeypatch):
     """Tests never call real Bing or PageSpeed, even on a PC that has the keys."""
-    from seo_studio import bing, providers, speed
+    from seo_studio import bing, db, providers, speed
+    monkeypatch.setattr(db, "file", lambda: tmp_path / "test.db")
     monkeypatch.setattr(bing, "KEY_FILE", tmp_path / "no-bing-key.txt")
     monkeypatch.setattr(speed, "KEY_FILE", tmp_path / "no-pagespeed-key.txt")
     providers.reset()

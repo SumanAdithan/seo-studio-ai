@@ -3,6 +3,7 @@
     seo-studio          start the MCP server (what Claude Code / Claude Desktop runs)
     seo-studio login    sign in to Google once (read-only Search Console + GA4)
     seo-studio where    show the data folder
+    seo-studio api      local API for the desktop app (127.0.0.1, prints {"port", "token"})
 """
 import sys
 
@@ -14,6 +15,9 @@ def main() -> None:
         serve()
     elif cmd == "login":
         from . import login  # noqa: F401  (runs the sign-in on import)
+    elif cmd == "api":
+        from .api import main as api
+        api(sys.argv[2:])
     elif cmd == "where":
         from .paths import HOME
         print(HOME)

@@ -58,6 +58,8 @@ Google Trends is optional: without a Trends provider, download the "Interest ove
 
 ## Your data stays on your computer
 
+Results are kept in a small SQLite database (`seo-studio.db`): every tool run, your changes and lessons, search results, and up to 16 months of daily Search Console numbers for history charts. Markdown reports are still written so you can read them without any app.
+
 Everything lives in one data folder outside the code: `%APPDATA%\seo-studio` on Windows, `~/Library/Application Support/seo-studio` on macOS, `~/.config/seo-studio` on Linux, or any folder set in `SEO_STUDIO_HOME`. Site profiles, reports, memory and keys never go anywhere else.
 
 ## Results on the author's own sites
@@ -76,6 +78,10 @@ Small site, small numbers, but real ones.
 - Bing numbers are lower than Google's: good for comparing ideas, not as Google volumes.
 - Very new sites have little data; month-to-month numbers on small sites move a lot.
 - Claude writes the suggestions; the tools measure. Check wording before you publish it.
+
+## Local API (for apps)
+
+`seo-studio api` starts a small HTTP API on `127.0.0.1` with a new secret token each time (it prints `{"port", "token"}`). The upcoming desktop app uses it to show sites, history, runs and to start tools. See [`api.py`](src/seo_studio/api.py).
 
 ## Development
 

@@ -2,7 +2,7 @@
 saved as a readable Markdown report. Each part fails on its own, so one missing permission never hides the rest."""
 from datetime import date
 
-from . import bing
+from . import bing, db
 from . import site as s
 from .compare import Pair, join, pct, total
 from .dates import Range, compare_ranges
@@ -158,6 +158,8 @@ def build(g: Google, profile: s.Profile, days: int = 28, end: date | None = None
         except bing.BingError as err:
             bing_data = {"error": str(err)}
 
+    _part(sc, "history_saved", lambda: save_history(g, profile))
+
     data = {
         "site": profile.id, "before": before.label(), "after": after.label(), "days": days,
         "search_console": sc, "ga4": ga4, "bing": bing_data, "owner_cities_excluded": profile.exclude_cities,
@@ -168,6 +170,16 @@ def build(g: Google, profile: s.Profile, days: int = 28, end: date | None = None
     if "daily" in sc:
         sc["daily"] = {k: v for k, v in sc["daily"].items() if k != "days"}
     return data
+
+
+def save_history(g: Google, profile: s.Profile, days: int = 480) -> int:
+    """Search Console keeps 16 months: store every day's totals, so charts can show the whole history."""
+    from datetime import timedelta
+
+    end = date.today() - timedelta(days=3)
+    rows = g.search(profile.search_console_property, Range(end - timedelta(days=days - 1), end), ["date"], 1000)
+    return db.save_daily(profile.id, [{"date": r["keys"][0], "clicks": r["clicks"], "impressions": r["impressions"],
+                                       "ctr": r["ctr"], "position": r["position"]} for r in rows])
 
 
 def _row(d: dict) -> str:

@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 from bs4 import BeautifulSoup
 
-from . import providers
+from . import db, providers
 from . import site as s
 # Results we can't compete with or learn from as a tool page: app stores, video, social, government.
 SKIP = ("play.google.com", "apps.apple.com", "youtube.com", "facebook.com", "instagram.com", "x.com",
@@ -95,13 +95,27 @@ def parse(html: str, links: dict | None = None) -> dict:
 
 
 def cached(site: str, keyword: str) -> dict | None:
-    f = folder(site) / f"{slug(keyword)}.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    month = date.today().strftime("%Y-%m")
+    hit = db.one("SELECT data FROM serp WHERE site = ? AND keyword = ? AND month = ?", (site, keyword.lower(), month))
+    if hit:
+        return json.loads(hit["data"])
+    f = folder(site) / f"{slug(keyword)}.json"  # cache file from before the database
+    if f.exists():
+        data = json.loads(f.read_text(encoding="utf-8"))
+        _store(site, keyword, data)
+        return data
+    return None
+
+
+def _store(site: str, keyword: str, data: dict) -> None:
+    db.execute("INSERT OR REPLACE INTO serp (site, keyword, month, fetched, source, data) VALUES (?, ?, ?, ?, ?, ?)",
+               (site, keyword.lower(), date.today().strftime("%Y-%m"), db.now(), data.get("source", ""),
+                json.dumps(data, ensure_ascii=False)))
 
 
 def _save(site: str, keyword: str, data: dict, how: str) -> dict:
     data = {"keyword": keyword, "date": date.today().isoformat(), "source": how, **data}
-    (folder(site) / f"{slug(keyword)}.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    _store(site, keyword, data)
     return data
 
 

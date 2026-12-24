@@ -2,47 +2,53 @@
 import json
 from datetime import date, datetime
 
+from . import db
 from . import site as s
 from .compare import Stats, total
 from .dates import around
 from .google import Google
 
 
-def _file(site: str):
-    return s.folder(site) / "memory.json"
+def _import_json(site: str) -> None:
+    """One-time import of an older memory.json (the file itself is left as it is, as a backup)."""
+    key = f"imported_memory:{site}"
+    if db.one("SELECT value FROM meta WHERE key = ?", (key,)):
+        return
+    try:
+        f = s.folder(site) / "memory.json"
+    except ValueError:
+        return
+    if f.exists():
+        data = json.loads(f.read_text(encoding="utf-8"))
+        with db.connect() as con:
+            for c in data.get("changes", []):
+                con.execute("INSERT INTO changes (site, date, page, what, keyword) VALUES (?, ?, ?, ?, ?)",
+                            (site, c["date"], c["page"], c["what"], c.get("keyword", "")))
+            for lesson in data.get("lessons", []):
+                con.execute("INSERT OR IGNORE INTO lessons (site, text, created) VALUES (?, ?, ?)", (site, lesson, db.now()))
+    db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, db.now()))
 
 
 def load(site: str) -> dict:
-    f = _file(site)
-    data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    data.setdefault("changes", [])
-    data.setdefault("lessons", [])
-    return data
-
-
-def _save(site: str, data: dict) -> None:
-    _file(site).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _import_json(site)
+    changes = db.rows("SELECT id, date, page, what, keyword FROM changes WHERE site = ? ORDER BY date, id", (site,))
+    lessons = [r["text"] for r in db.rows("SELECT text FROM lessons WHERE site = ? ORDER BY id", (site,))]
+    return {"changes": changes, "lessons": lessons}
 
 
 def log_change(site: str, page: str, what: str, keyword: str = "", day: str | None = None) -> dict:
-    data = load(site)
-    change = {
-        "id": max((c["id"] for c in data["changes"]), default=0) + 1,
-        "date": day or date.today().isoformat(),
-        "page": page, "what": what, "keyword": keyword,
-    }
-    datetime.strptime(change["date"], "%Y-%m-%d")
-    data["changes"].append(change)
-    _save(site, data)
-    return change
+    _import_json(site)
+    day = day or date.today().isoformat()
+    datetime.strptime(day, "%Y-%m-%d")
+    cid = db.execute("INSERT INTO changes (site, date, page, what, keyword) VALUES (?, ?, ?, ?, ?)",
+                     (site, day, page, what, keyword))
+    return {"id": cid, "date": day, "page": page, "what": what, "keyword": keyword}
 
 
 def add_lesson(site: str, lesson: str) -> list[str]:
-    data = load(site)
-    if lesson not in data["lessons"]:
-        data["lessons"].append(lesson)
-        _save(site, data)
-    return data["lessons"]
+    _import_json(site)
+    db.execute("INSERT OR IGNORE INTO lessons (site, text, created) VALUES (?, ?, ?)", (site, lesson, db.now()))
+    return load(site)["lessons"]
 
 
 def recent_pages(site: str, within_days: int = 28, today: date | None = None) -> dict[str, str]:
