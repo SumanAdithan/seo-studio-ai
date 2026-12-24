@@ -19,6 +19,7 @@ GET  /api/jobs/<job id>                  {"status": running|done|error, "result"
 import inspect
 import json
 import secrets
+import socketserver
 import sys
 import threading
 import traceback
@@ -143,9 +144,19 @@ def make_handler(token: str):
     return Handler
 
 
+class _LocalServer(ThreadingHTTPServer):
+    """Skips HTTPServer's reverse-DNS lookup of the host name (socket.getfqdn), which can hang for 30+ s on some Macs.
+    We only ever listen on 127.0.0.1, so the name isn't needed."""
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name, self.server_port = host, port
+
+
 def serve(port: int = 0, token: str | None = None, ready=None) -> None:
     token = token or secrets.token_urlsafe(24)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token))
+    httpd = _LocalServer(("127.0.0.1", port), make_handler(token))
     info = {"port": httpd.server_address[1], "token": token}
     if ready:
         ready(httpd, info)
