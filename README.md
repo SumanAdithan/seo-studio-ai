@@ -4,7 +4,7 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**SEO tools for Claude, as an MCP server.** Ask Claude *"do the monthly SEO check"* and it pulls your Google Search Console and GA4 data, finds the easiest wins, checks which pages Google ignores, compares your page with the ones ranking above it, and remembers every change you make so next month it can tell you what actually worked.
+**SEO tools for Claude (MCP) and a desktop app.** Ask Claude *"do the monthly SEO check"* and it pulls your Google Search Console and GA4 data, finds the easiest wins, checks which pages Google ignores, compares your page with the ones ranking above it, and remembers every change you make so next month it can tell you what actually worked.
 
 Built for small sites run by one person: no SEO subscription and no dashboards to learn. Your data stays on your computer; the only network calls are read-only requests to the services you connect (Google, Bing, PageSpeed) and to the public pages you audit.
 
@@ -21,13 +21,31 @@ Built for small sites run by one person: no SEO subscription and no dashboards t
 
 It only reads. It never changes your site or anything in Google: Claude suggests, you decide.
 
+## Desktop app
+
+![SEO Studio dashboard (example data)](docs/screenshots/dashboard.png)
+
+The same tools without Claude, in a dark-theme Windows app: a dashboard with up to 16 months of Google clicks and impressions, every change you logged and what happened 4 weeks later, monthly reports, every page with its index status, plus opportunities, competitor groundwork and research. Buttons run the tools; nothing is uploaded.
+
+- **Download**: the `SEO Studio_<version>_x64-setup.exe` file on the [latest release](https://github.com/SumanAdithan/seo-studio-ai/releases/latest). No Python needed: the engine is inside.
+- The installer isn't code-signed yet, so Windows may say **"Windows protected your PC"**: choose **More info → Run anyway**. The app is built from this repository by GitHub Actions ([release workflow](.github/workflows/release.yml)).
+- First start: a short setup signs in to Google (your own Google Cloud "Desktop app" login file, see Full setup below), adds your site and brings in its history. Already use SEO Studio with Claude? Pick your existing data folder instead.
+- Try it with made-up data: `python examples/make_demo_data.py demo-data`, then Settings → Data folder → Change.
+- macOS and Linux builds will follow. Developers: [`desktop/README.md`](desktop/README.md).
+
+| Changes and their results | Pages |
+|---|---|
+| ![Changes timeline](docs/screenshots/changes.png) | ![Pages](docs/screenshots/pages.png) |
+
+*Screenshots use the made-up example data, not a real site.*
+
 ## Try it in 2 minutes (no Google setup)
 
 ```bash
-pip install git+https://github.com/SumanAdithan/seo-studio-ai
+pip install seo-studio-ai
 ```
 
-(A PyPI release, `pip install seo-studio-ai`, is planned.) Add it to Claude Code (`.mcp.json` in your project) or Claude Desktop (`claude_desktop_config.json`):
+Add it to Claude Code (`.mcp.json` in your project) or Claude Desktop (`claude_desktop_config.json`):
 
 ```json
 { "mcpServers": { "seo-studio": { "command": "seo-studio" } } }
@@ -81,7 +99,7 @@ Small site, small numbers, but real ones.
 
 ## Local API (for apps)
 
-`seo-studio api` starts a small HTTP API on `127.0.0.1` with a new secret token each time (it prints `{"port", "token"}`). The upcoming desktop app uses it to show sites, history, runs and to start tools. See [`api.py`](src/seo_studio/api.py).
+`seo-studio api` starts a small HTTP API on `127.0.0.1` with a new secret token each time (it prints `{"port", "token"}`). The desktop app uses it to show sites, history and runs, and to start tools. See [`api.py`](src/seo_studio/api.py).
 
 ## Development
 
@@ -90,7 +108,7 @@ python -m venv .venv && .venv/bin/pip install -e ".[dev]"   # Windows: .venv\Scr
 python -m pytest -q
 ```
 
-Tests use a fake Google and their own empty data folder: no keys, no network.
+Tests use a fake Google and their own empty data folder: no keys, no network. The desktop app's own steps are in [`desktop/README.md`](desktop/README.md).
 
 ## License
 

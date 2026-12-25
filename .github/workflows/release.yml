@@ -5,9 +5,11 @@ name: release
 on:
   release:
     types: [published]
+  workflow_dispatch: # test run: builds the Windows installer only and keeps it as a download on the run page
 
 jobs:
   pypi:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -23,3 +25,46 @@ jobs:
           python -m build
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  windows-app:
+    # Builds the desktop app's Windows installer (engine bundled, no Python needed) and attaches it to the release.
+    # Not signed yet: users see "Windows protected your PC" (More info → Run anyway). Signing (SignPath) goes here later.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: Bundle the engine
+        run: |
+          python -m pip install -e . pyinstaller
+          python desktop/engine/build.py
+      - name: Build the installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npx tauri build
+      - name: Keep as a download (test run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows-installer
+          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" desktop/src-tauri/target/release/bundle/nsis/*-setup.exe --clobber
