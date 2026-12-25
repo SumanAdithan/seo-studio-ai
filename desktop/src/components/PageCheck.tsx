@@ -3,14 +3,14 @@ import { runTool } from "../api";
 import { n } from "../format";
 import { Modal } from "./ui";
 
-type Audit = {
+export type Audit = {
   source: string; title: string; title_length: number; description: string; description_length: number;
   h1: string[]; h2: string[]; h3_count: number; word_count: number; first_paragraph: string; faq_count: number;
   structured_data: string[]; images: { total: number; missing_alt: number }; links: { internal: number; external: number };
   warnings: string[]; keyword?: { phrases: string[]; in: Record<string, number>; body_count: number; density_pct: number };
   error?: string;
 };
-type Speed = {
+export type Speed = {
   url: string; strategy: string; performance_score: number; seo_score: number; lab: Record<string, string | null>;
   real_users: string | { overall?: string; [k: string]: unknown }; biggest_problems: string[]; error?: string;
 };
@@ -56,7 +56,26 @@ export function PageCheck({ site, url, path, keyword, onClose }: { site: string;
             <label className="field" style={{ flex: 1 }}>Main search words<input value={kw} onChange={(e) => setKw(e.target.value)} placeholder="pan card scanner" /></label>
             <button className="btn primary" disabled={busy === "audit"}>{busy === "audit" ? "Checking…" : audit ? "Check again" : "Check page"}</button>
           </form>
-          {audit && (
+          {audit && <AuditView audit={audit} />}
+        </>
+      ) : (
+        <>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="btn primary" onClick={() => runSpeed("mobile")} disabled={!!busy}>{busy === "mobile" ? "Testing phone… (~30 s)" : "Test on phone"}</button>
+            <button className="btn ghost" onClick={() => runSpeed("desktop")} disabled={!!busy}>{busy === "desktop" ? "Testing desktop…" : "Test on desktop"}</button>
+          </div>
+          {(["mobile", "desktop"] as const).filter((k) => speed[k]).map((k) => <SpeedView key={k} r={speed[k]} />)}
+          {!speed.mobile && !speed.desktop && !busy && <p className="muted small" style={{ margin: 0 }}>Google PageSpeed tests the live page. Each test takes 20–40 seconds.</p>}
+        </>
+      )}
+    </Modal>
+  );
+}
+
+
+/** One page audit: what to fix, the numbers, and where the search words appear. */
+export function AuditView({ audit }: { audit: Audit }) {
+  return (
             <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 14 }}>
               {audit.warnings.length > 0 ? (
                 <div className="tile" style={{ borderLeft: 0 }}>
@@ -85,20 +104,16 @@ export function PageCheck({ site, url, path, keyword, onClose }: { site: string;
               )}
               <div className="small muted">Images {audit.images.total} ({audit.images.missing_alt} without alt text) · links {audit.links.internal} internal, {audit.links.external} external · {audit.structured_data.join(", ") || "no structured data"}</div>
             </div>
-          )}
-        </>
-      ) : (
-        <>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn primary" onClick={() => runSpeed("mobile")} disabled={!!busy}>{busy === "mobile" ? "Testing phone… (~30 s)" : "Test on phone"}</button>
-            <button className="btn ghost" onClick={() => runSpeed("desktop")} disabled={!!busy}>{busy === "desktop" ? "Testing desktop…" : "Test on desktop"}</button>
-          </div>
-          {(["mobile", "desktop"] as const).filter((k) => speed[k]).map((k) => {
-            const r = speed[k];
-            return (
-              <div key={k} className="tile" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+  );
+}
+
+/** One PageSpeed result (phone or desktop). */
+export function SpeedView({ r }: { r: Speed }) {
+  if (r.error) return <div className="tile down small">{r.url}: {r.error}</div>;
+  return (
+              <div className="tile" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ display: "flex", gap: 24, alignItems: "baseline", flexWrap: "wrap" }}>
-                  <b>{k === "mobile" ? "Phone" : "Desktop"}</b>
+                  <b>{r.strategy === "desktop" ? "Desktop" : "Phone"}</b>
                   <span>Speed <span className={`num ${score(r.performance_score)}`} style={{ fontSize: 24 }}>{r.performance_score}</span></span>
                   <span>SEO <span className={`num ${score(r.seo_score)}`} style={{ fontSize: 24 }}>{r.seo_score}</span></span>
                 </div>
@@ -106,11 +121,5 @@ export function PageCheck({ site, url, path, keyword, onClose }: { site: string;
                 <div className="small muted">{typeof r.real_users === "string" ? r.real_users[0].toUpperCase() + r.real_users.slice(1) + "." : `Real visitors: ${String(r.real_users.overall ?? "").toLowerCase()}`}</div>
                 {r.biggest_problems.length > 0 && <ul className="small" style={{ margin: 0, paddingLeft: 18, color: "var(--text-2)", lineHeight: 1.6 }}>{r.biggest_problems.map((p) => <li key={p}>{p}</li>)}</ul>}
               </div>
-            );
-          })}
-          {!speed.mobile && !speed.desktop && !busy && <p className="muted small" style={{ margin: 0 }}>Google PageSpeed tests the live page. Each test takes 20–40 seconds.</p>}
-        </>
-      )}
-    </Modal>
   );
 }

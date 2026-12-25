@@ -6,9 +6,9 @@ import { useApp } from "../state";
 import imgNone from "../assets/img/no-results.webp";
 
 type Item = { key: string; page?: string; reason: string; clicks: Pair; impressions: Pair; ctr_pct: Pair; position: [number | null, number | null]; recently_changed?: string };
-type Result = { period: string; page_two: Item[]; low_click_rate: Item[]; new_searches: Item[]; dropped_pages: Item[]; note: string; error?: string };
+export type OppResult = { period: string; page_two: Item[]; low_click_rate: Item[]; new_searches: Item[]; dropped_pages: Item[]; note: string; error?: string };
 
-const SECTIONS: { key: keyof Result; title: string; tip: string }[] = [
+const SECTIONS: { key: keyof OppResult; title: string; tip: string }[] = [
   { key: "page_two", title: "Searches on page two", tip: "Google shows you at position 8–20. A better title, heading or section can lift these to page one." },
   { key: "low_click_rate", title: "Low click rate", tip: "You're on page one but few people click. Rewrite the title and description so they match the search." },
   { key: "new_searches", title: "New searches", tip: "Searches that started showing you this period. Check the page answers them." },
@@ -36,7 +36,7 @@ export default function Opportunities() {
 
   if (data.loading && data.data === undefined) return <Loading />;
   if (data.error) return <Problem error={data.error} retry={data.reload} />;
-  const r = data.data?.result as Result | undefined;
+  const r = data.data?.result as OppResult | undefined;
 
   return (
     <>
@@ -54,6 +54,15 @@ export default function Opportunities() {
       ) : r.error ? (
         <Problem error={new Error(r.error)} retry={find} />
       ) : (
+        <OpportunityTables r={r} />
+      )}
+    </>
+  );
+}
+
+/** The four lists of a find_opportunities run (also shown on the Reports screen). */
+export function OpportunityTables({ r }: { r: OppResult }) {
+  return (
         <>
           <p className="small muted" style={{ margin: 0 }}>Pages tagged “changed” were edited in the last 4 weeks: wait for their results before changing them again. Hover the tag to see what changed.</p>
           {SECTIONS.map(({ key, title, tip }) => {
@@ -87,7 +96,7 @@ export default function Opportunities() {
                             <td className="r">{n(it.impressions[0])} → {n(it.impressions[1])}</td>
                             <td className="r">{n(it.clicks[0])} → {n(it.clicks[1])}</td>
                             <td className="r">{n(it.position[1], 1)}</td>
-                            <td className="small muted">{it.reason}</td>
+                            <td className="small muted">{it.reason.replace(/^position [\d.]+: /, "").replace(/^page 2, /, "")}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -98,7 +107,5 @@ export default function Opportunities() {
             );
           })}
         </>
-      )}
-    </>
   );
 }

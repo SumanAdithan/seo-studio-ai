@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { get, inTauri, listOf, runTool, type Indexing, type Monthly, type Run } from "../api";
+import { Link } from "react-router-dom";
 import { Icon } from "../components/icons";
+import { AuditView, SpeedView, type Audit, type Speed } from "../components/PageCheck";
+import { OpportunityTables, type OppResult } from "./Opportunities";
+import type { ChangeResult } from "../api";
 import { Empty, Loading, Problem, useLoad } from "../components/ui";
 import { dateTime, n, shortDate } from "../format";
 import { useApp } from "../state";
@@ -130,7 +134,7 @@ function Detail({ run }: { run: Run }) {
       <div className="head" style={{ alignItems: "flex-start" }}>
         <div>
           <div className="small muted">{KIND[run.kind] ?? run.kind} · run {dateTime(run.created)}</div>
-          <h2 style={{ fontSize: 26, marginTop: 6 }}>{run.kind === "monthly" && x?.after ? `${x.after} vs ${x.before}` : KIND[run.kind] ?? run.kind}</h2>
+          <h2 style={{ fontSize: 26, marginTop: 6 }}>{run.kind === "monthly" && x?.after ? `${x.after} vs ${x.before}` : run.kind === "opportunities" && x?.period ? `Opportunities · ${x.period}` : KIND[run.kind] ?? run.kind}</h2>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {run.file && inTauri && <button className="pill" onClick={() => openPath(run.file)}>Open Markdown</button>}
@@ -140,8 +144,14 @@ function Detail({ run }: { run: Run }) {
       {x?.error ? <p className="down" style={{ margin: 0 }}>{x.error}</p>
         : run.kind === "monthly" ? <MonthlyView m={x as Monthly} />
         : run.kind === "indexing" ? <IndexView r={x as Indexing} />
+        : run.kind === "speed" ? <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{listOf<Speed>(x).map((r, i) => <div key={i}><div className="small muted" style={{ marginBottom: 6 }}>{r.url}</div><SpeedView r={r} /></div>)}</div>
+        : run.kind === "audit" ? <><div className="small muted">{(x as Audit).source}</div><AuditView audit={x as Audit} /></>
+        : run.kind === "results" ? <ResultsView items={listOf<ChangeResult>(x)} />
+        : run.kind === "opportunities" ? <OpportunityTables r={x as OppResult} />
+        : run.kind === "groundwork" ? <GroundworkView r={x} />
+        : run.kind === "research" ? <ResearchView r={x} />
         : file.data ? <div className="md">{file.data}</div>
-        : <div className="md">{JSON.stringify(x, null, 2)}</div>}
+        : <details><summary className="small muted" style={{ cursor: "pointer" }}>Show the raw result</summary><div className="md" style={{ marginTop: 10 }}>{JSON.stringify(x, null, 2)}</div></details>}
     </article>
   );
 }
@@ -186,6 +196,60 @@ function MonthlyView({ m }: { m: Monthly }) {
         </div>
       </div>
       {m.bing?.note && <div className="tile" style={{ fontSize: 14, lineHeight: 1.55, color: "var(--text-2)" }}><b style={{ color: "var(--text)" }}>Bing:</b> {m.bing.totals && !m.bing.totals.after.clicks ? "no clicks yet for this site. " : ""}{m.bing.note}</div>}
+    </>
+  );
+}
+
+function ResultsView({ items }: { items: ChangeResult[] }) {
+  return (
+    <div className="tablebox" style={{ background: "#18181a" }}>
+      <table className="t" style={{ minWidth: 640 }}>
+        <thead><tr><th scope="col" style={{ width: "34%" }}>Page</th><th scope="col" style={{ width: "14%" }}>Changed</th><th scope="col" className="r" style={{ width: "22%" }}>Clicks a day</th><th scope="col" className="r" style={{ width: "14%" }}>Position</th><th scope="col" style={{ width: "16%" }}>Result</th></tr></thead>
+        <tbody>
+          {items.map((c, i) => {
+            const ok = c.before && c.after;
+            const same = ok && c.after!.clicks_per_day === c.before!.clicks_per_day;
+            const up = ok && c.after!.clicks_per_day > c.before!.clicks_per_day;
+            const pos = (v: number) => (v ? n(v, 1) : "—");
+            return (
+              <tr key={i}>
+                <th scope="row">{c.page}</th>
+                <td className="muted" style={{ whiteSpace: "nowrap" }}>{shortDate(c.date, true)}</td>
+                <td className={`r ${!ok || same ? "muted" : up ? "up" : "down"}`}>{ok ? `${same ? "" : up ? "▲ " : "▼ "}${n(c.before!.clicks_per_day, 1)} → ${n(c.after!.clicks_per_day, 1)}` : "—"}</td>
+                <td className="r">{ok ? `${pos(c.before!.position)} → ${pos(c.after!.position)}` : "—"}</td>
+                <td className="small muted" title={c.note ?? c.result}>{ok ? (c.note ? "Early look" : `${c.after_days} days after`) : /too early/i.test(c.result ?? "") ? "Too early" : c.result ?? "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function GroundworkView({ r }: { r: any }) {
+  const m = r.main;
+  if (!m || m.error) return <p className="down" style={{ margin: 0 }}>{m?.error ?? r.error ?? "No result"}</p>;
+  return (
+    <>
+      <p style={{ margin: 0, fontSize: 17 }}>Search “{m.keyword}”: {m.our_position_in_this_search ? <b>we are #{m.our_position_in_this_search}</b> : <b>we are not in the top 10</b>}, against {m.competitors.length} ranking pages.</p>
+      <div className="tile"><div className="kicker" style={{ marginBottom: 6 }}>What to add</div>
+        {m.gaps.length ? <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7, color: "var(--text-2)" }}>{m.gaps.map((g: string) => <li key={g}>{g}</li>)}</ul> : <span className="muted">No big gaps.</span>}
+      </div>
+      <Link className="btn ghost" style={{ alignSelf: "flex-start" }} to="/competitors">Open in Competitors</Link>
+    </>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ResearchView({ r }: { r: any }) {
+  const top = r.ranking ?? [];
+  return (
+    <>
+      {top.length ? <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>{top.map((t: { tool: string; score: number; bing_per_month: number; competition: string }) => <li key={t.tool}><b>{t.tool}</b> <span className="muted small">score {t.score} · Bing {n(t.bing_per_month)}/month · competition {t.competition}</span></li>)}</ol>
+        : <p className="muted" style={{ margin: 0 }}>{r.error ?? "No ideas ranked."}</p>}
+      <Link className="btn ghost" style={{ alignSelf: "flex-start" }} to="/research">Open in Research</Link>
     </>
   );
 }
