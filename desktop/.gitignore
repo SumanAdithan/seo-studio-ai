@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/binaries/
+# original AI images (large) are kept in the private repo; the app uses the small copies in src/assets/img
+/assets/
+src-tauri/gen/
+*.tsbuildinfo
