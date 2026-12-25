@@ -163,12 +163,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .nl .ic { width: 28px; height: 28px; }
   .side-label { margin: 8px 10px 2px; }
   .engine-card { margin-top: 8px; padding: 10px 14px; }
-  .engine-card span { display: none; }
+  .engine-card > span { display: none; }
 }
 @media (max-height: 640px) { .engine-card { display: none; } }
 
 @media (max-width: 900px) {
   .side { flex-basis: 76px; padding-inline: 10px; }
-  .side .label, .side-label, .engine-card span, .brand span { display: none; }
+  .side .label, .side-label, .engine-card > span, .brand span { display: none; }
   .nl.active::before { left: -10px; }
 }

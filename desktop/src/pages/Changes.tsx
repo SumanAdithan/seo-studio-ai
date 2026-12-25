@@ -61,7 +61,9 @@ export default function Changes() {
   if (data.error) return <Problem error={data.error} retry={data.reload} />;
   const { detail, results, measured } = data.data!;
   const all = detail.changes;
-  const selected = all.find((c) => keyOf(c) === sel) ?? [...all].sort((a, b) => b.date.localeCompare(a.date))[0];
+  // the selected change, else the first one the current filter shows
+  const visible = groups.flatMap(([, items]) => items);
+  const selected = visible.find((c) => keyOf(c) === sel) ?? visible[0];
   const res = selected ? results[keyOf(selected)] : undefined;
   const counts = {
     results: all.filter((c) => results[keyOf(c)]?.after).length,
