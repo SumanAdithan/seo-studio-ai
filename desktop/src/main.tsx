@@ -16,6 +16,9 @@ import Projects from "./pages/Projects";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Welcome from "./pages/Welcome";
+import Opportunities from "./pages/Opportunities";
+import Competitors from "./pages/Competitors";
+import Research from "./pages/Research";
 import logo from "./assets/img/logo.png";
 import imgEngine from "./assets/img/engine-stopped.webp";
 
@@ -50,6 +53,9 @@ function Root() {
       <Route path="/changes" element={need(<Changes />)} />
       <Route path="/reports" element={need(<Reports />)} />
       <Route path="/pages" element={need(<Pages />)} />
+      <Route path="/opportunities" element={need(<Opportunities />)} />
+      <Route path="/competitors" element={need(<Competitors />)} />
+      <Route path="/research" element={need(<Research />)} />
       <Route path="/settings" element={<Layout><Settings /></Layout>} />
       <Route path="*" element={<Navigate to={sites.length ? "/dashboard" : "/welcome"} replace />} />
     </Routes>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { get, runTool, type Indexing, type Monthly, type Run, type SiteDetail } from "../api";
 import { Icon } from "../components/icons";
+import { PageCheck } from "../components/PageCheck";
 import { Empty, Loading, Problem, useLoad } from "../components/ui";
 import { n, shortDate, signed } from "../format";
 import { useApp } from "../state";
@@ -19,6 +20,7 @@ export default function Pages() {
   const q = params.get("q") ?? "";
   const [sort, setSort] = useState<Sort>("impressions");
   const [busy, setBusy] = useState(false);
+  const [check, setCheck] = useState<PageRow>();
 
   const data = useLoad(async () => {
     const [monthly, indexing, detail] = await Promise.all([
@@ -122,10 +124,10 @@ export default function Pages() {
               <table className="t" style={{ minWidth: 900 }}>
                 <thead>
                   <tr>
-                    <th scope="col" style={{ width: "30%" }}>Page</th><th scope="col" style={{ width: "18%" }}>Search words</th>
+                    <th scope="col" style={{ width: "28%" }}>Page</th><th scope="col" style={{ width: "16%" }}>Search words</th>
                     <th scope="col" className="r" style={{ width: "8%" }}>Clicks</th><th scope="col" className="r" style={{ width: "8%" }}>Change</th>
                     <th scope="col" className="r" style={{ width: "10%" }}>Impr.</th><th scope="col" className="r" style={{ width: "8%" }}>Position</th>
-                    <th scope="col" style={{ width: "10%" }}>In Google</th><th scope="col" style={{ width: "8%" }}>Changed</th>
+                    <th scope="col" style={{ width: "10%" }}>In Google</th><th scope="col" style={{ width: "8%" }}>Changed</th><th scope="col" style={{ width: "6%" }}><span className="sr">Check</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -139,6 +141,7 @@ export default function Pages() {
                       <td className="r">{n(r.position ?? null, 1)}</td>
                       <td>{r.indexed == null ? <span className="muted small">—</span> : <span className={`chip ${r.indexed ? "ok" : "warn"}`}>{r.indexed ? "Indexed" : "Not in Google"}</span>}</td>
                       <td className="muted">{r.changed ? shortDate(r.changed) : "—"}</td>
+                      <td><button className="link" onClick={() => setCheck(r)} aria-label={`Check ${r.path}`}>Check</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -147,6 +150,7 @@ export default function Pages() {
           )}
         </>
       )}
+      {check && <PageCheck site={id} path={check.path} url={check.path.startsWith("http") ? check.path : domain + check.path} keyword={check.keyword} onClose={() => setCheck(undefined)} />}
     </>
   );
 }

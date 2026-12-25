@@ -6,3 +6,4 @@ src-tauri/binaries/
 /assets/
 src-tauri/gen/
 *.tsbuildinfo
+engine/build/

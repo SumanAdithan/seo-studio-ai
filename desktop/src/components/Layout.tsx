@@ -11,6 +11,11 @@ const NAV = [
   { to: "/reports", label: "Reports", icon: Icon.reports },
   { to: "/pages", label: "Pages", icon: Icon.pages },
 ];
+const GROW = [
+  { to: "/opportunities", label: "Opportunities", icon: Icon.opportunities },
+  { to: "/competitors", label: "Competitors", icon: Icon.competitors },
+  { to: "/research", label: "Research", icon: Icon.research },
+];
 
 function Item({ to, label, icon: I, disabled }: { to: string; label: string; icon: () => ReactNode; disabled?: boolean }) {
   return (
@@ -32,6 +37,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <Item to="/projects" label="Projects" icon={Icon.projects} />
         {site && <div className="side-label" title={site.name}>{site.name}</div>}
         {NAV.map((n) => <Item key={n.to} {...n} disabled={!site} />)}
+        {site && <div className="side-label">Grow</div>}
+        {GROW.map((n) => <Item key={n.to} {...n} disabled={!site} />)}
         <div style={{ flex: "1 1 40px" }} />
         <Item to="/settings" label="Settings" icon={Icon.settings} />
         <div className="engine-card">

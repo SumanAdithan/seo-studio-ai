@@ -149,7 +149,7 @@ export default function Changes() {
                       <p style={{ fontSize: 13 }}>4 weeks before vs {res.after_days} days after.{res.note ? ` ${res.note}.` : ""}</p>
                     </>
                   ) : (
-                    <p>{res?.result ?? (Date.now() - new Date(selected.date).getTime() < 28 * DAY
+                    <p>{res?.result ? res.result[0].toUpperCase() + res.result.slice(1) + "." : (Date.now() - new Date(selected.date).getTime() < 28 * DAY
                       ? `Measuring: full results from ${shortDate(new Date(new Date(selected.date).getTime() + 28 * DAY).toISOString())}.`
                       : "Not measured yet. Press Measure results.")}</p>
                   )}
