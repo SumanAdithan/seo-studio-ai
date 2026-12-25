@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { get, runTool, type Indexing, type Monthly, type Run, type SiteDetail } from "../api";
+import { get, runTool, sitePath, type Indexing, type Monthly, type Run, type SiteDetail } from "../api";
 import { Icon } from "../components/icons";
 import { PageCheck } from "../components/PageCheck";
 import { Empty, Loading, Problem, useLoad } from "../components/ui";
@@ -48,7 +48,7 @@ export default function Pages() {
   if (data.error) return <Problem error={data.error} retry={data.reload} />;
   const { monthly, indexing, indexedOn, detail } = data.data!;
   const domain = detail.profile.domain.replace(/\/$/, "");
-  const clean = (u: string) => (u.startsWith(domain) ? u.slice(domain.length) || "/" : u);
+  const clean = (u: string) => sitePath(u, domain);
 
   // one row per page: report numbers + index status + last logged change
   const rows = new Map<string, PageRow>();
@@ -65,9 +65,10 @@ export default function Pages() {
     rows.set(path, row);
   }
   for (const r of indexing?.all ?? []) {
-    const row = rows.get(r.url) ?? { path: r.url, keyword: "" };
+    const path = clean(r.url);
+    const row = rows.get(path) ?? { path, keyword: "" };
     row.indexed = r.verdict == null ? null : r.verdict === "PASS";
-    rows.set(r.url, row);
+    rows.set(path, row);
   }
   for (const c of [...detail.changes].sort((a, b) => a.date.localeCompare(b.date))) {
     const row = rows.get(c.page);

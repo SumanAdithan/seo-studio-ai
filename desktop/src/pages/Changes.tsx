@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { get, runTool, type ChangeResult, type Run, type SiteDetail } from "../api";
+import { get, listOf, runTool, type ChangeResult, type Run, type SiteDetail } from "../api";
 import { BeforeAfter } from "../components/charts";
 import { Icon } from "../components/icons";
 import { Empty, Loading, Modal, Problem, useLoad } from "../components/ui";
@@ -26,7 +26,7 @@ export default function Changes() {
   const data = useLoad(async () => {
     const [detail, results] = await Promise.all([get<SiteDetail>(`/sites/${id}`), get<Run | null>(`/sites/${id}/latest/results`)]);
     const map: Record<string, ChangeResult> = {};
-    if (Array.isArray(results?.result)) for (const r of results!.result as ChangeResult[]) map[keyOf(r)] = r;
+    for (const r of listOf<ChangeResult>(results?.result)) map[keyOf(r)] = r;
     return { detail, results: map, measured: results?.created };
   }, [id]);
 

@@ -103,7 +103,7 @@ export function PageCheck({ site, url, path, keyword, onClose }: { site: string;
                   <span>SEO <span className={`num ${score(r.seo_score)}`} style={{ fontSize: 24 }}>{r.seo_score}</span></span>
                 </div>
                 <div className="small muted">{Object.entries(r.lab).map(([a, b]) => `${a} ${b ?? "—"}`).join(" · ")}</div>
-                <div className="small muted">{typeof r.real_users === "string" ? r.real_users : `Real visitors: ${String(r.real_users.overall ?? "").toLowerCase()}`}</div>
+                <div className="small muted">{typeof r.real_users === "string" ? r.real_users[0].toUpperCase() + r.real_users.slice(1) + "." : `Real visitors: ${String(r.real_users.overall ?? "").toLowerCase()}`}</div>
                 {r.biggest_problems.length > 0 && <ul className="small" style={{ margin: 0, paddingLeft: 18, color: "var(--text-2)", lineHeight: 1.6 }}>{r.biggest_problems.map((p) => <li key={p}>{p}</li>)}</ul>}
               </div>
             );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { openPath } from "@tauri-apps/plugin-opener";
-import { get, inTauri, runTool, type Indexing, type Monthly, type Run } from "../api";
+import { get, inTauri, listOf, runTool, type Indexing, type Monthly, type Run } from "../api";
 import { Icon } from "../components/icons";
 import { Empty, Loading, Problem, useLoad } from "../components/ui";
 import { dateTime, n, shortDate } from "../format";
@@ -27,8 +27,8 @@ export function runSummary(r: Run): string {
     return `Clicks ${n(c[0])} → ${n(c[1])}`;
   }
   if (r.kind === "indexing") return `${x.indexed} of ${x.checked} pages indexed`;
-  if (r.kind === "speed" && Array.isArray(x)) return `${x.length} page${x.length === 1 ? "" : "s"} checked`;
-  if (r.kind === "results" && Array.isArray(x)) return `${x.length} changes measured`;
+  if (r.kind === "speed") { const l = listOf(x); return `${l.length} page${l.length === 1 ? "" : "s"} checked`; }
+  if (r.kind === "results") return `${listOf(x).length} changes measured`;
   if (r.kind === "opportunities") return `${x.page_two?.length ?? 0} searches on page two`;
   return "";
 }

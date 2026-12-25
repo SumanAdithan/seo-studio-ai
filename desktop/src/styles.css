@@ -45,6 +45,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* layout */
 .app { display: flex; height: 100%; }
 .side { flex: 0 0 228px; padding: 28px 16px 22px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.side > * { flex-shrink: 0; } /* never squeeze menu items (labels vanished on short windows) */
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 26px; font-weight: 700; font-size: 18px; }
 .brand img { width: 34px; height: 34px; }
 .nl { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; color: var(--muted); font-size: 15px; font-weight: 500; }
@@ -153,6 +154,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* report markdown */
 .md { font-size: 14px; line-height: 1.6; color: var(--text-2); white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; background: var(--card-2); border-radius: 16px; padding: 18px; max-height: 520px; overflow: auto; }
+
+/* short windows (laptops at 125–150% scaling): a tighter menu so it fits without scrolling */
+@media (max-height: 820px) {
+  .side { padding: 18px 14px 14px; gap: 2px; }
+  .brand { padding-bottom: 14px; }
+  .nl { padding: 5px 10px; }
+  .nl .ic { width: 28px; height: 28px; }
+  .side-label { margin: 8px 10px 2px; }
+  .engine-card { margin-top: 8px; padding: 10px 14px; }
+  .engine-card span { display: none; }
+}
+@media (max-height: 640px) { .engine-card { display: none; } }
 
 @media (max-width: 900px) {
   .side { flex-basis: 76px; padding-inline: 10px; }

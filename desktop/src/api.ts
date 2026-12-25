@@ -64,6 +64,18 @@ export async function runTool<T>(site: string, tool: string, args: Record<string
   }
 }
 
+/** Tools that return a list are saved as {"items": [...]}; accept both. */
+export const listOf = <T>(result: unknown): T[] =>
+  Array.isArray(result) ? (result as T[]) : Array.isArray((result as { items?: unknown })?.items) ? ((result as { items: T[] }).items) : [];
+
+/** "https://www.example.com/a" → "/a" for the site's own domain (with or without www.); other addresses stay full. */
+export function sitePath(url: string, domain: string) {
+  const host = (u: string) => u.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+  if (!/^https?:\/\//.test(url)) return url || "/";
+  const h = host(domain), rest = host(url);
+  return rest === h ? "/" : rest.startsWith(h + "/") ? rest.slice(h.length).split(/[?#]/)[0] || "/" : url;
+}
+
 // ---- data shapes (as the engine sends them) ----
 export type SiteSummary = { id: string; name: string; domain: string; country: string; last_monthly_report: string | null; changes: number };
 export type Profile = {

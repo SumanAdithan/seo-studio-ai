@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { get, runTool, type Pair, type Run } from "../api";
 import { Empty, Loading, Problem, useLoad } from "../components/ui";
-import { dateTime, n } from "../format";
+import { dateTime, n, shortDate } from "../format";
 import { useApp } from "../state";
 import imgNone from "../assets/img/no-results.webp";
 
@@ -55,7 +55,7 @@ export default function Opportunities() {
         <Problem error={new Error(r.error)} retry={find} />
       ) : (
         <>
-          {r.note && <p className="small muted" style={{ margin: 0 }}>{r.note}</p>}
+          <p className="small muted" style={{ margin: 0 }}>Pages tagged “changed” were edited in the last 4 weeks: wait for their results before changing them again. Hover the tag to see what changed.</p>
           {SECTIONS.map(({ key, title, tip }) => {
             const items = (r[key] as Item[]) ?? [];
             return (
@@ -81,7 +81,9 @@ export default function Opportunities() {
                         {items.map((it) => (
                           <tr key={`${it.key}|${it.page ?? ""}`}>
                             <th scope="row">{it.key}</th>
-                            {key !== "dropped_pages" && <td className="muted" style={{ wordBreak: "break-all" }}>{it.page}{it.recently_changed && <span className="chip warn" style={{ marginLeft: 6 }}>changed {it.recently_changed}</span>}</td>}
+                            {key !== "dropped_pages" && <td className="muted" style={{ wordBreak: "break-all" }}><span>{it.page}</span>{it.recently_changed && (
+                              <span className="chip warn" style={{ marginLeft: 8 }} title={it.recently_changed}>changed {shortDate(it.recently_changed.slice(0, 10))}</span>
+                            )}</td>}
                             <td className="r">{n(it.impressions[0])} → {n(it.impressions[1])}</td>
                             <td className="r">{n(it.clicks[0])} → {n(it.clicks[1])}</td>
                             <td className="r">{n(it.position[1], 1)}</td>
