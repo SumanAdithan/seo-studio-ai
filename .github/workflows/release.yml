@@ -28,8 +28,8 @@ jobs:
 
   app:
     # Builds the desktop app for each system (engine bundled, no Python needed) and attaches it to the release.
-    # Not signed yet: Windows shows "Windows protected your PC" (More info → Run anyway); macOS needs
-    # right-click → Open the first time. Signing (SignPath for Windows) goes here later.
+    # Not signed yet: Windows shows "Windows protected your PC" (More info → Run anyway).
+    # Signing (SignPath for Windows) goes here later.
     strategy:
       fail-fast: false # one system failing never stops the others
       matrix:
@@ -40,9 +40,9 @@ jobs:
           - os: ubuntu-22.04 # older Ubuntu = AppImage that runs on more Linux versions
             bundles: appimage,deb
             files: desktop/src-tauri/target/release/bundle/appimage/*.AppImage desktop/src-tauri/target/release/bundle/deb/*.deb
-          - os: macos-latest # Apple chips (arm64)
-            bundles: dmg
-            files: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          # macOS: GitHub's hosted Mac machines never picked up this repo's jobs ("not acquired by Runner"),
+          # so the Mac app is built on a Mac for now. To try again: add
+          #   - {os: macos-latest, bundles: dmg, files: desktop/src-tauri/target/release/bundle/dmg/*.dmg}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
