@@ -5,7 +5,7 @@ name: release
 on:
   release:
     types: [published]
-  workflow_dispatch: # test run: builds the Windows installer only and keeps it as a download on the run page
+  workflow_dispatch: # test run: builds the apps only and keeps them as downloads on the run page
 
 jobs:
   pypi:
@@ -26,11 +26,25 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
 
-  windows-app:
-    # Builds the desktop app's Windows installer (engine bundled, no Python needed) and attaches it to the release.
-    # Not signed yet: users see "Windows protected your PC" (More info → Run anyway). Signing (SignPath) goes here later.
-    runs-on: windows-latest
-    timeout-minutes: 45
+  app:
+    # Builds the desktop app for each system (engine bundled, no Python needed) and attaches it to the release.
+    # Not signed yet: Windows shows "Windows protected your PC" (More info → Run anyway).
+    # Signing (SignPath for Windows) goes here later.
+    strategy:
+      fail-fast: false # one system failing never stops the others
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+            files: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          - os: ubuntu-22.04 # older Ubuntu = AppImage that runs on more Linux versions
+            bundles: appimage,deb
+            files: desktop/src-tauri/target/release/bundle/appimage/*.AppImage desktop/src-tauri/target/release/bundle/deb/*.deb
+          # macOS: GitHub's hosted Mac machines never picked up this repo's jobs ("not acquired by Runner"),
+          # so the Mac app is built on a Mac for now. To try again: add
+          #   - {os: macos-latest, bundles: dmg, files: desktop/src-tauri/target/release/bundle/dmg/*.dmg}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -47,24 +61,36 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
+      - name: Linux libraries for the window and the tray icon
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
       - name: Bundle the engine
         run: |
           python -m pip install -e . pyinstaller
           python desktop/engine/build.py
-      - name: Build the installer
+      - name: Build the app
         working-directory: desktop
+        env:
+          NO_STRIP: "true" # AppImage tools can't strip newer Linux libraries; harmless elsewhere
         run: |
           npm ci
-          npx tauri build
+          npx tauri build --bundles ${{ matrix.bundles }}
       - name: Keep as a download (test run)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v5
         with:
-          name: windows-installer
-          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          name: app-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/dmg/*.dmg
       - name: Attach to the release
         if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" desktop/src-tauri/target/release/bundle/nsis/*-setup.exe --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" ${{ matrix.files }} --clobber

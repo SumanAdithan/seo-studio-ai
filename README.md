@@ -25,13 +25,16 @@ It only reads. It never changes your site or anything in Google: Claude suggests
 
 ![SEO Studio dashboard (example data)](docs/screenshots/dashboard.png)
 
-The same tools without Claude, in a dark-theme Windows app: a dashboard with up to 16 months of Google clicks and impressions, every change you logged and what happened 4 weeks later, monthly reports, every page with its index status, plus opportunities, competitor groundwork and research. Buttons run the tools; nothing is uploaded.
+The same tools without Claude, in a dark-theme app for Windows and Linux (macOS soon): a dashboard with up to 16 months of Google clicks and impressions, every change you logged and what happened 4 weeks later, monthly reports, every page with its index status, plus opportunities, competitor groundwork and research. Buttons run the tools; nothing is uploaded.
 
-- **Download**: the `SEO Studio_<version>_x64-setup.exe` file on the [latest release](https://github.com/SumanAdithan/seo-studio-ai/releases/latest). No Python needed: the engine is inside.
-- The installer isn't code-signed yet, so Windows may say **"Windows protected your PC"**: choose **More info → Run anyway**. The app is built from this repository by GitHub Actions ([release workflow](.github/workflows/release.yml)).
+- **Download** from the [latest release](https://github.com/SumanAdithan/seo-studio-ai/releases/latest). No Python needed: the engine is inside.
+  - **Windows**: `SEO.Studio_<version>_x64-setup.exe`. It isn't code-signed yet, so Windows may say **"Windows protected your PC"**: choose **More info → Run anyway**.
+  - **macOS**: coming soon (it needs a Mac to build; the app itself already supports macOS).
+  - **Linux**: the `.AppImage` (any distribution: `chmod +x` it, then run it) or the `.deb` (Ubuntu, Debian: `sudo apt install ./SEO.Studio_*.deb`).
+  - Every file is built from this repository by GitHub Actions ([release workflow](.github/workflows/release.yml)).
 - First start: a short setup signs in to Google (your own Google Cloud "Desktop app" login file, see Full setup below), adds your site and brings in its history. Already use SEO Studio with Claude? Pick your existing data folder instead.
 - Try it with made-up data: `python examples/make_demo_data.py demo-data`, then Settings → Data folder → Change.
-- macOS and Linux builds will follow. Developers: [`desktop/README.md`](desktop/README.md).
+- Developers: [`desktop/README.md`](desktop/README.md).
 
 | Changes and their results | Pages |
 |---|---|

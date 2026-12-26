@@ -197,7 +197,8 @@ pub fn run() {
             let open = MenuItem::with_id(app, "open", "Open SEO Studio", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
-            TrayIconBuilder::new()
+            // Some Linux desktops have no tray: the app still runs, just without the tray icon.
+            if let Err(err) = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("SEO Studio")
                 .menu(&menu)
@@ -212,7 +213,9 @@ pub fn run() {
                     "quit" => app.exit(0),
                     _ => {}
                 })
-                .build(app)?;
+                .build(app) {
+                eprintln!("No tray icon: {err}");
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
